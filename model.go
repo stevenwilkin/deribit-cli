@@ -13,10 +13,13 @@ const (
 	ColourEdit   = lipgloss.Color("5") // purple
 )
 
+var contracts []string = []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"}
+
 type model struct {
-	active      bool
-	edit        bool
-	activeIndex int
+	active           bool
+	edit             bool
+	activeIndex      int
+	selectedContract int
 }
 
 func (m *model) Init() tea.Cmd {
@@ -28,6 +31,14 @@ func (m *model) changeActiveItem(moveDown bool) {
 		m.activeIndex = int(math.Min(float64(m.activeIndex+1), 2))
 	} else {
 		m.activeIndex = int(math.Max(float64(m.activeIndex-1), 0))
+	}
+}
+
+func (m *model) changeSelectedContract(moveDown bool) {
+	if moveDown {
+		m.selectedContract = int(math.Min(float64(m.selectedContract+1), float64(len(contracts)-1)))
+	} else {
+		m.selectedContract = int(math.Max(float64(m.selectedContract-1), 0))
 	}
 }
 
@@ -54,8 +65,15 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		case tea.KeyUp, tea.KeyDown:
-			if m.active && !m.edit {
+			if !m.active {
+				return m, nil
+			}
+			if !m.edit {
 				m.changeActiveItem(msg.Type == tea.KeyDown)
+			} else {
+				if m.activeIndex == 0 {
+					m.changeSelectedContract(msg.Type == tea.KeyDown)
+				}
 			}
 		}
 	}
@@ -82,7 +100,7 @@ func (m *model) colour(active bool) lipgloss.TerminalColor {
 func (m *model) viewInstrument(active bool) string {
 	return lipgloss.NewStyle().
 		Foreground(m.colour(active)).
-		Render("BTC-PERPETUAL")
+		Render(contracts[m.selectedContract])
 }
 
 func (m *model) viewForm(active bool) string {
