@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"math"
+	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -15,6 +17,17 @@ const (
 )
 
 var contracts []string = []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"}
+
+type order struct {
+	contract string
+	amount   int
+	price    int
+	buy      bool
+}
+
+var orders []order = []order{
+	order{"BTC-PERPETUAL", 1000, 125000, false},
+	order{"BTC-PERPETUAL", 1000, 126000, false}}
 
 type model struct {
 	active           bool
@@ -139,10 +152,22 @@ func (m *model) viewForm(active bool) string {
 }
 
 func (m *model) viewOrders(active bool) string {
-	return lipgloss.NewStyle().
-		Foreground(m.colour(active)).
-		Render("BTC-PERPETUAL -1,000 125,000\n" +
-			"BTC-PERPETUAL -1,000 126,000")
+	var sb strings.Builder
+	style := lipgloss.NewStyle().Foreground(m.colour(active))
+
+	for _, order := range orders {
+		buySell := "+"
+		if !order.buy {
+			buySell = "-"
+		}
+		sb.WriteString(
+			fmt.Sprintf("%13s %6s %6d\n",
+				order.contract,
+				fmt.Sprintf("%s%d", buySell, order.amount),
+				order.price))
+	}
+
+	return style.Render(strings.TrimRight(sb.String(), "\n"))
 }
 
 func (m *model) View() string {
