@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -20,6 +21,8 @@ type model struct {
 	edit             bool
 	activeIndex      int
 	selectedContract int
+	textInput        textinput.Model
+	activeIndexForm  int
 }
 
 func (m *model) Init() tea.Cmd {
@@ -75,6 +78,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.changeSelectedContract(msg.Type == tea.KeyDown)
 				}
 			}
+		case tea.KeyTab:
+			if m.activeIndex == 1 {
+				if m.edit {
+					m.activeIndexForm = (m.activeIndexForm + 1) % 3
+				}
+			}
 		}
 	}
 
@@ -104,10 +113,29 @@ func (m *model) viewInstrument(active bool) string {
 }
 
 func (m *model) viewForm(active bool) string {
-	return lipgloss.NewStyle().
-		Margin(1, 0).
-		Foreground(m.colour(active)).
-		Render("New order")
+	buySell := lipgloss.NewStyle().SetString(" [x]")
+	submit := lipgloss.NewStyle().SetString(" Submit")
+
+	form := lipgloss.NewStyle().Margin(1, 0)
+
+	m.textInput.PromptStyle = lipgloss.NewStyle()
+
+	if m.activeIndex == 1 {
+		if !m.edit {
+			form = form.Foreground(ColourActive)
+		} else {
+			switch m.activeIndexForm {
+			case 0:
+				m.textInput.PromptStyle = lipgloss.NewStyle().Foreground(ColourEdit)
+			case 1:
+				buySell = buySell.Foreground(ColourEdit)
+			case 2:
+				submit = submit.Foreground(ColourEdit)
+			}
+		}
+	}
+
+	return form.Render(m.textInput.View() + buySell.Render() + submit.Render())
 }
 
 func (m *model) viewOrders(active bool) string {
@@ -128,4 +156,12 @@ func (m *model) View() string {
 				m.viewForm(m.activeIndex == 1),
 				m.viewOrders(m.activeIndex == 2),
 			))
+}
+
+func newModel() *model {
+	ti := textinput.New()
+	ti.Width = 6
+	ti.CharLimit = 6
+
+	return &model{textInput: ti}
 }
