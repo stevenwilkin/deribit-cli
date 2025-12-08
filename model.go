@@ -127,7 +127,7 @@ func (m *model) viewInstrument(active bool) string {
 		Render(contracts[m.selectedContract])
 }
 
-func (m *model) viewForm(active bool) string {
+func (m *model) viewForm() string {
 	buySell := lipgloss.NewStyle().SetString(" [x]")
 	submit := lipgloss.NewStyle().SetString(" Submit")
 
@@ -135,7 +135,7 @@ func (m *model) viewForm(active bool) string {
 
 	m.textInput.PromptStyle = lipgloss.NewStyle()
 
-	if m.activeIndex == 1 {
+	if m.active && m.activeIndex == 1 {
 		if !m.edit {
 			form = form.Foreground(ColourActive)
 		} else {
@@ -153,14 +153,14 @@ func (m *model) viewForm(active bool) string {
 	return form.Render(m.textInput.View() + buySell.Render() + submit.Render())
 }
 
-func (m *model) viewOrders(active bool) string {
+func (m *model) viewOrders() string {
 	var items []string = make([]string, len(orders))
 	var style lipgloss.Style
 
 	for i, order := range orders {
 		style = lipgloss.NewStyle().Foreground(ColourNormal)
 
-		if m.activeIndex == 2 {
+		if m.active && m.activeIndex == 2 {
 			if m.edit {
 				if i == m.selectedOrder {
 					style = lipgloss.NewStyle().Foreground(ColourEdit)
@@ -193,8 +193,8 @@ func (m *model) View() string {
 			lipgloss.JoinVertical(
 				lipgloss.Left,
 				m.viewInstrument(m.activeIndex == 0),
-				m.viewForm(m.activeIndex == 1),
-				m.viewOrders(m.activeIndex == 2),
+				m.viewForm(),
+				m.viewOrders(),
 			))
 }
 
