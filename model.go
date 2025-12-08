@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -36,6 +35,7 @@ type model struct {
 	selectedContract int
 	textInput        textinput.Model
 	activeIndexForm  int
+	selectedOrder    int
 }
 
 func (m *model) Init() tea.Cmd {
@@ -89,6 +89,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				if m.activeIndex == 0 {
 					m.changeSelectedContract(msg.Type == tea.KeyDown)
+				} else if m.activeIndex == 2 {
+					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
 				}
 			}
 		case tea.KeyTab:
@@ -152,22 +154,35 @@ func (m *model) viewForm(active bool) string {
 }
 
 func (m *model) viewOrders(active bool) string {
-	var sb strings.Builder
-	style := lipgloss.NewStyle().Foreground(m.colour(active))
+	var items []string = make([]string, len(orders))
+	var style lipgloss.Style
 
-	for _, order := range orders {
+	for i, order := range orders {
+		style = lipgloss.NewStyle().Foreground(ColourNormal)
+
+		if m.activeIndex == 2 {
+			if m.edit {
+				if i == m.selectedOrder {
+					style = lipgloss.NewStyle().Foreground(ColourEdit)
+				}
+			} else {
+				style = lipgloss.NewStyle().Foreground(ColourActive)
+			}
+		}
+
 		buySell := "+"
 		if !order.buy {
 			buySell = "-"
 		}
-		sb.WriteString(
-			fmt.Sprintf("%13s %6s %6d\n",
-				order.contract,
-				fmt.Sprintf("%s%d", buySell, order.amount),
-				order.price))
+
+		items[i] = style.Render(fmt.Sprintf(
+			"%13s %6s %6d",
+			order.contract,
+			fmt.Sprintf("%s%d", buySell, order.amount),
+			order.price))
 	}
 
-	return style.Render(strings.TrimRight(sb.String(), "\n"))
+	return lipgloss.JoinVertical(lipgloss.Left, items...)
 }
 
 func (m *model) View() string {
