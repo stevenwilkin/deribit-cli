@@ -105,25 +105,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *model) colour(active bool) lipgloss.TerminalColor {
-	if !m.active {
-		return ColourNormal
-	}
+func (m *model) viewInstrument() string {
+	colour := ColourNormal
 
-	if active {
+	if m.active && m.activeIndex == 0 {
 		if m.edit {
-			return ColourEdit
+			colour = ColourEdit
 		} else {
-			return ColourActive
+			colour = ColourActive
 		}
 	}
 
-	return ColourNormal
-}
-
-func (m *model) viewInstrument(active bool) string {
 	return lipgloss.NewStyle().
-		Foreground(m.colour(active)).
+		Foreground(colour).
 		Render(contracts[m.selectedContract])
 }
 
@@ -192,7 +186,7 @@ func (m *model) View() string {
 		Render(
 			lipgloss.JoinVertical(
 				lipgloss.Left,
-				m.viewInstrument(m.activeIndex == 0),
+				m.viewInstrument(),
 				m.viewForm(),
 				m.viewOrders(),
 			))
