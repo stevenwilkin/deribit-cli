@@ -73,12 +73,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.active = true
 			}
 		case tea.KeyEsc:
-			if m.active {
-				if m.edit {
-					m.edit = false
-				} else {
-					m.active = false
-				}
+			if !m.active {
+				return m, nil
+			}
+			if m.edit {
+				m.edit = false
+			} else {
+				m.active = false
 			}
 		case tea.KeyUp, tea.KeyDown:
 			if !m.active {
