@@ -150,18 +150,20 @@ func (m *model) viewForm() string {
 
 func (m *model) viewOrders() string {
 	var items []string = make([]string, len(orders))
-	var style lipgloss.Style
+	var styleDetails, styleCancel lipgloss.Style
 
 	for i, order := range orders {
-		style = lipgloss.NewStyle().Foreground(ColourNormal)
+		styleDetails = lipgloss.NewStyle().Foreground(ColourNormal)
+		styleCancel = styleDetails
 
 		if m.active && m.activeIndex == 2 {
 			if m.edit {
 				if i == m.selectedOrder {
-					style = lipgloss.NewStyle().Foreground(ColourEdit)
+					styleCancel = lipgloss.NewStyle().Foreground(ColourEdit)
 				}
 			} else {
-				style = lipgloss.NewStyle().Foreground(ColourActive)
+				styleDetails = lipgloss.NewStyle().Foreground(ColourActive)
+				styleCancel = styleDetails
 			}
 		}
 
@@ -170,11 +172,15 @@ func (m *model) viewOrders() string {
 			buySell = "-"
 		}
 
-		items[i] = style.Render(fmt.Sprintf(
+		details := styleDetails.Render(fmt.Sprintf(
 			"%13s %6s %6d",
 			order.contract,
 			fmt.Sprintf("%s%d", buySell, order.amount),
 			order.price))
+
+		cancel := styleCancel.Render(" Cancel")
+
+		items[i] = details + cancel
 	}
 
 	return lipgloss.JoinVertical(lipgloss.Left, items...)
