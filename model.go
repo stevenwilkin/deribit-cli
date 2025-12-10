@@ -67,7 +67,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyEnter:
 			if m.active {
 				if !m.edit {
+					if m.activeIndex == 2 && len(orders) == 0 {
+						return m, nil
+					}
 					m.edit = true
+					return m, nil
+				}
+				if m.activeIndex == 2 && len(orders) > 0 {
+					orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
+					if len(orders) == 0 {
+						m.edit = false
+					} else {
+						m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+					}
 				}
 			} else {
 				m.active = true
@@ -90,7 +102,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				if m.activeIndex == 0 {
 					m.changeSelectedContract(msg.Type == tea.KeyDown)
-				} else if m.activeIndex == 2 {
+				} else if m.activeIndex == 2 && len(orders) > 0 {
 					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
 				}
 			}
@@ -149,6 +161,14 @@ func (m *model) viewForm() string {
 }
 
 func (m *model) viewOrders() string {
+	if len(orders) == 0 {
+		if m.active && m.activeIndex == 2 {
+			return lipgloss.NewStyle().Foreground(ColourActive).Render("No orders")
+		} else {
+			return lipgloss.NewStyle().Foreground(ColourNormal).Render("No orders")
+		}
+	}
+
 	var items []string = make([]string, len(orders))
 	var styleDetails, styleCancel lipgloss.Style
 
