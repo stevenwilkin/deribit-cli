@@ -34,6 +34,7 @@ type model struct {
 	activeIndex      int
 	selectedContract int
 	textInput        textinput.Model
+	buy              bool
 	activeIndexForm  int
 	selectedOrder    int
 }
@@ -72,6 +73,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 					m.edit = true
 					return m, nil
+				}
+				if m.activeIndex == 1 {
+					if m.activeIndexForm == 1 {
+						m.buy = !m.buy
+					}
 				}
 				if m.activeIndex == 2 && len(orders) > 0 {
 					orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
@@ -135,7 +141,11 @@ func (m *model) viewInstrument() string {
 }
 
 func (m *model) viewForm() string {
-	buySell := lipgloss.NewStyle().SetString(" [x]")
+	buySell := lipgloss.NewStyle().SetString(" [ ]")
+	if m.buy {
+		buySell = buySell.SetString(" [x]")
+	}
+
 	submit := lipgloss.NewStyle().SetString(" Submit")
 
 	form := lipgloss.NewStyle().Margin(1, 0)
