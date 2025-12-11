@@ -40,7 +40,7 @@ type model struct {
 }
 
 func (m *model) Init() tea.Cmd {
-	return nil
+	return textinput.Blink
 }
 
 func (m *model) changeActiveItem(moveDown bool) {
@@ -72,19 +72,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						return m, nil
 					}
 					m.edit = true
-					return m, nil
-				}
-				if m.activeIndex == 1 {
-					if m.activeIndexForm == 1 {
-						m.buy = !m.buy
+				} else {
+					if m.activeIndex == 1 {
+						if m.activeIndexForm == 1 {
+							m.buy = !m.buy
+						}
 					}
-				}
-				if m.activeIndex == 2 && len(orders) > 0 {
-					orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
-					if len(orders) == 0 {
-						m.edit = false
-					} else {
-						m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+					if m.activeIndex == 2 && len(orders) > 0 {
+						orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
+						if len(orders) == 0 {
+							m.edit = false
+						} else {
+							m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+						}
 					}
 				}
 			} else {
@@ -119,9 +119,17 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+
+		if m.edit && m.activeIndex == 1 && m.activeIndexForm == 0 {
+			m.textInput.Focus()
+		} else {
+			m.textInput.Blur()
+		}
 	}
 
-	return m, nil
+	var cmd tea.Cmd
+	m.textInput, cmd = m.textInput.Update(msg)
+	return m, cmd
 }
 
 func (m *model) viewInstrument() string {
