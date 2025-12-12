@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"strconv"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -76,6 +77,17 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					if m.activeIndex == 1 {
 						if m.activeIndexForm == 1 {
 							m.buy = !m.buy
+						} else if m.activeIndexForm == 2 {
+							price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
+							if price > 0 {
+								o := order{
+									contract: contracts[m.selectedContract],
+									amount:   1000,
+									price:    int(price),
+									buy:      m.buy}
+								orders = append(orders, o)
+								m.textInput.Reset()
+							}
 						}
 					}
 					if m.activeIndex == 2 && len(orders) > 0 {
