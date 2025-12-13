@@ -82,6 +82,15 @@ func (m *model) updateMode(key tea.KeyMsg) {
 	}
 }
 
+func (m *model) updateActiveItem(key tea.KeyMsg) {
+	switch key.Type {
+	case tea.KeyUp, tea.KeyDown:
+		if m.active && !m.edit {
+			m.changeActiveItem(key.Type == tea.KeyDown)
+		}
+	}
+}
+
 func (m *model) updateInstrument(key tea.KeyMsg) {
 	switch key.Type {
 	case tea.KeyUp, tea.KeyDown:
@@ -126,15 +135,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		case tea.KeyUp, tea.KeyDown:
-			if !m.active {
-				return m, nil
-			}
-			if !m.edit {
-				m.changeActiveItem(msg.Type == tea.KeyDown)
-			} else {
-				if m.activeIndex == 2 && len(orders) > 0 {
-					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
-				}
+			if m.edit && m.activeIndex == 2 && len(orders) > 0 {
+				m.selectedOrder = (m.selectedOrder + 1) % len(orders)
 			}
 		case tea.KeyTab:
 			if m.activeIndex == 1 {
@@ -145,6 +147,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		m.updateMode(msg)
+		m.updateActiveItem(msg)
 		m.updateInstrument(msg)
 
 		if m.edit && m.activeIndex == 1 && m.activeIndexForm == 0 {
