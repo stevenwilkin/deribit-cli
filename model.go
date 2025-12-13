@@ -60,6 +60,28 @@ func (m *model) changeSelectedContract(moveDown bool) {
 	}
 }
 
+func (m *model) updateMode(key tea.KeyMsg) {
+	switch key.Type {
+	case tea.KeyEnter:
+		if m.active {
+			if !m.edit {
+				if m.activeIndex == 2 && len(orders) == 0 {
+					return
+				}
+				m.edit = true
+			}
+		} else {
+			m.active = true
+		}
+	case tea.KeyEsc:
+		if m.edit {
+			m.edit = false
+		} else {
+			m.active = false
+		}
+	}
+}
+
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
@@ -67,49 +89,32 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyCtrlC:
 			return m, tea.Quit
 		case tea.KeyEnter:
-			if m.active {
-				if !m.edit {
-					if m.activeIndex == 2 && len(orders) == 0 {
-						return m, nil
-					}
-					m.edit = true
-				} else {
-					if m.activeIndex == 1 {
-						if m.activeIndexForm == 1 {
-							m.buy = !m.buy
-						} else if m.activeIndexForm == 2 {
-							price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
-							if price > 0 {
-								o := order{
-									contract: contracts[m.selectedContract],
-									amount:   1000,
-									price:    int(price),
-									buy:      m.buy}
-								orders = append(orders, o)
-								m.textInput.Reset()
-							}
-						}
-					}
-					if m.activeIndex == 2 && len(orders) > 0 {
-						orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
-						if len(orders) == 0 {
-							m.edit = false
-						} else {
-							m.selectedOrder = (m.selectedOrder + 1) % len(orders)
-						}
+			if !m.edit {
+				break
+			}
+			if m.activeIndex == 1 {
+				if m.activeIndexForm == 1 {
+					m.buy = !m.buy
+				} else if m.activeIndexForm == 2 {
+					price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
+					if price > 0 {
+						o := order{
+							contract: contracts[m.selectedContract],
+							amount:   1000,
+							price:    int(price),
+							buy:      m.buy}
+						orders = append(orders, o)
+						m.textInput.Reset()
 					}
 				}
-			} else {
-				m.active = true
 			}
-		case tea.KeyEsc:
-			if !m.active {
-				return m, nil
-			}
-			if m.edit {
-				m.edit = false
-			} else {
-				m.active = false
+			if m.activeIndex == 2 && len(orders) > 0 {
+				orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
+				if len(orders) == 0 {
+					m.edit = false
+				} else {
+					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+				}
 			}
 		case tea.KeyUp, tea.KeyDown:
 			if !m.active {
@@ -131,6 +136,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+
+		m.updateMode(msg)
 
 		if m.edit && m.activeIndex == 1 && m.activeIndexForm == 0 {
 			m.textInput.Focus()
