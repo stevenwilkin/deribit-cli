@@ -82,6 +82,15 @@ func (m *model) updateMode(key tea.KeyMsg) {
 	}
 }
 
+func (m *model) updateInstrument(key tea.KeyMsg) {
+	switch key.Type {
+	case tea.KeyUp, tea.KeyDown:
+		if m.edit && m.activeIndex == 0 {
+			m.changeSelectedContract(key.Type == tea.KeyDown)
+		}
+	}
+}
+
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
@@ -123,9 +132,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if !m.edit {
 				m.changeActiveItem(msg.Type == tea.KeyDown)
 			} else {
-				if m.activeIndex == 0 {
-					m.changeSelectedContract(msg.Type == tea.KeyDown)
-				} else if m.activeIndex == 2 && len(orders) > 0 {
+				if m.activeIndex == 2 && len(orders) > 0 {
 					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
 				}
 			}
@@ -138,6 +145,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		m.updateMode(msg)
+		m.updateInstrument(msg)
 
 		if m.edit && m.activeIndex == 1 && m.activeIndexForm == 0 {
 			m.textInput.Focus()
