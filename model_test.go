@@ -14,6 +14,17 @@ func createTestModel() *model {
 	return &model{textInput: ti}
 }
 
+func updateWithKeyMsg(m *model, key tea.KeyType) *model {
+	msg := tea.KeyMsg{Type: key}
+	result, _ := m.Update(msg)
+
+	return result.(*model)
+}
+
+func makeOrder() order {
+	return order{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}
+}
+
 // TestUpdate_CtrlC tests that Ctrl+C quits the application
 func TestUpdate_CtrlC(t *testing.T) {
 	m := createTestModel()
@@ -365,6 +376,24 @@ func TestUpdate_UpDownChangesContract(t *testing.T) {
 	updatedModel = result.(*model)
 	if updatedModel.selectedContract != 1 {
 		t.Errorf("Expected selectedContract to be 1, got %d", updatedModel.selectedContract)
+	}
+}
+
+func TestUpdateEnteringEditOrdersMode(t *testing.T) {
+	orders = []order{makeOrder(), makeOrder()}
+
+	m := createTestModel()
+	m.active = true
+	m.activeIndex = 2
+
+	updatedModel := updateWithKeyMsg(m, tea.KeyEnter)
+
+	if !updatedModel.edit {
+		t.Error("Expected edit mode to be true after Enter, but it wasn't")
+	}
+
+	if len(orders) != 2 {
+		t.Errorf("Expected 2 orders, got %d", len(orders))
 	}
 }
 

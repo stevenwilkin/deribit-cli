@@ -100,6 +100,25 @@ func (m *model) updateInstrument(key tea.KeyMsg) {
 	}
 }
 
+func (m *model) updateOrders(key tea.KeyMsg) {
+	if !m.edit || m.activeIndex != 2 || len(orders) == 0 {
+		return
+	}
+
+	switch key.Type {
+	case tea.KeyUp, tea.KeyDown:
+		m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+	case tea.KeyEnter:
+		orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
+		if len(orders) == 0 {
+			m.edit = false
+		} else {
+			m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+		}
+	}
+
+}
+
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
@@ -107,10 +126,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyCtrlC:
 			return m, tea.Quit
 		case tea.KeyEnter:
-			if !m.edit {
-				break
-			}
-			if m.activeIndex == 1 {
+			if m.edit && m.activeIndex == 1 {
 				if m.activeIndexForm == 1 {
 					m.buy = !m.buy
 				} else if m.activeIndexForm == 2 {
@@ -126,18 +142,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 				}
 			}
-			if m.activeIndex == 2 && len(orders) > 0 {
-				orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
-				if len(orders) == 0 {
-					m.edit = false
-				} else {
-					m.selectedOrder = (m.selectedOrder + 1) % len(orders)
-				}
-			}
-		case tea.KeyUp, tea.KeyDown:
-			if m.edit && m.activeIndex == 2 && len(orders) > 0 {
-				m.selectedOrder = (m.selectedOrder + 1) % len(orders)
-			}
 		case tea.KeyTab:
 			if m.activeIndex == 1 {
 				if m.edit {
@@ -146,9 +150,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
-		m.updateMode(msg)
-		m.updateActiveItem(msg)
 		m.updateInstrument(msg)
+		m.updateOrders(msg)
+		m.updateActiveItem(msg)
+		m.updateMode(msg)
 
 		if m.edit && m.activeIndex == 1 && m.activeIndexForm == 0 {
 			m.textInput.Focus()
