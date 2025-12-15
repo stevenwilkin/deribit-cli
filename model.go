@@ -137,40 +137,46 @@ func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
+func (m *model) updateForm(key tea.KeyMsg) {
+	switch key.Type {
+	case tea.KeyEnter:
+		if m.edit && m.activeIndex == 1 {
+			if m.activeIndexForm == 1 {
+				m.buy = !m.buy
+			} else if m.activeIndexForm == 2 {
+				price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
+				if price > 0 {
+					o := order{
+						contract: contracts[m.selectedContract],
+						amount:   1000,
+						price:    int(price),
+						buy:      m.buy}
+					orders = append(orders, o)
+					m.textInput.Reset()
+				}
+			}
+		}
+	case tea.KeyTab:
+		if m.activeIndex == 1 {
+			if m.edit {
+				m.activeIndexForm = (m.activeIndexForm + 1) % 3
+			}
+		}
+	}
+}
+
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.Type {
 		case tea.KeyCtrlC:
 			return m, tea.Quit
-		case tea.KeyEnter:
-			if m.edit && m.activeIndex == 1 {
-				if m.activeIndexForm == 1 {
-					m.buy = !m.buy
-				} else if m.activeIndexForm == 2 {
-					price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
-					if price > 0 {
-						o := order{
-							contract: contracts[m.selectedContract],
-							amount:   1000,
-							price:    int(price),
-							buy:      m.buy}
-						orders = append(orders, o)
-						m.textInput.Reset()
-					}
-				}
-			}
-		case tea.KeyTab:
-			if m.activeIndex == 1 {
-				if m.edit {
-					m.activeIndexForm = (m.activeIndexForm + 1) % 3
-				}
-			}
 		}
 
 		if !m.updateMode(msg) {
 			m.updateInstrument(msg)
 			m.updateOrders(msg)
+			m.updateForm(msg)
 			m.updateActiveItem(msg)
 		}
 	}
