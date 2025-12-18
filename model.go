@@ -23,7 +23,12 @@ type order struct {
 	buy      bool
 }
 
+type contractsMsg struct {
+	contracts []string
+}
+
 type model struct {
+	deribit          exchange
 	contracts        []string
 	orders           []order
 	active           bool
@@ -38,7 +43,9 @@ type model struct {
 }
 
 func (m *model) Init() tea.Cmd {
-	return nil
+	return func() tea.Msg {
+		return contractsMsg{contracts: m.deribit.Contracts()}
+	}
 }
 
 func (m *model) changeActiveItem(moveDown bool) {
@@ -183,6 +190,8 @@ func (m *model) updateForm(key tea.KeyMsg) {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case contractsMsg:
+		m.contracts = msg.contracts
 	case tea.KeyMsg:
 		if msg.Type == tea.KeyCtrlC {
 			return m, tea.Quit
@@ -311,7 +320,7 @@ func (m *model) View() string {
 			))
 }
 
-func newModel() *model {
+func newModel(deribit exchange) *model {
 	amount := textinput.New()
 	amount.Prompt = ""
 	amount.Placeholder = "Amount"
@@ -322,5 +331,8 @@ func newModel() *model {
 	price := amount
 	price.Placeholder = "Price"
 
-	return &model{amount: amount, price: price}
+	return &model{
+		deribit: deribit,
+		amount:  amount,
+		price:   price}
 }
