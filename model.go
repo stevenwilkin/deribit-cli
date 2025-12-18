@@ -16,8 +16,6 @@ const (
 	ColourEdit   = lipgloss.Color("5") // purple
 )
 
-var contracts []string = []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"}
-
 type order struct {
 	contract string
 	amount   int
@@ -26,6 +24,7 @@ type order struct {
 }
 
 type model struct {
+	contracts        []string
 	orders           []order
 	active           bool
 	edit             bool
@@ -52,7 +51,7 @@ func (m *model) changeActiveItem(moveDown bool) {
 
 func (m *model) changeSelectedContract(moveDown bool) {
 	if moveDown {
-		m.selectedContract = int(math.Min(float64(m.selectedContract+1), float64(len(contracts)-1)))
+		m.selectedContract = int(math.Min(float64(m.selectedContract+1), float64(len(m.contracts)-1)))
 	} else {
 		m.selectedContract = int(math.Max(float64(m.selectedContract-1), 0))
 	}
@@ -161,9 +160,9 @@ func (m *model) updateForm(key tea.KeyMsg) {
 			} else if m.activeIndexForm == 3 {
 				amount, _ := strconv.ParseInt(m.amount.Value(), 10, 64)
 				price, _ := strconv.ParseInt(m.price.Value(), 10, 64)
-				if amount > 0 && price > 0 {
+				if amount > 0 && price > 0 && len(m.contracts) > 0 {
 					o := order{
-						contract: contracts[m.selectedContract],
+						contract: m.contracts[m.selectedContract],
 						amount:   int(amount),
 						price:    int(price),
 						buy:      m.buy}
@@ -201,6 +200,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *model) viewInstrument() string {
+	if len(m.contracts) == 0 {
+		return ""
+	}
+
 	colour := ColourNormal
 
 	if m.active && m.activeIndex == 0 {
@@ -213,7 +216,7 @@ func (m *model) viewInstrument() string {
 
 	return lipgloss.NewStyle().
 		Foreground(colour).
-		Render(contracts[m.selectedContract])
+		Render(m.contracts[m.selectedContract])
 }
 
 func (m *model) viewForm() string {

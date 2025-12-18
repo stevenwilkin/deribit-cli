@@ -9,8 +9,9 @@ import (
 
 func createTestModel() *model {
 	return &model{
-		amount: textinput.New(),
-		price:  textinput.New()}
+		contracts: []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"},
+		amount:    textinput.New(),
+		price:     textinput.New()}
 }
 
 func updateWithKeyMsg(m *model, key tea.KeyType) *model {
