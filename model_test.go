@@ -7,11 +7,29 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+type testDeribit struct {
+	m *model
+}
+
+func (d *testDeribit) Contracts() []string { return []string{} }
+func (d *testDeribit) Orders() []order     { return []order{} }
+func (d *testDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
+	d.m.orders = append(d.m.orders, order{
+		contract: contract,
+		amount:   amount,
+		price:    price,
+		buy:      buy})
+	return true
+}
+
 func createTestModel() *model {
-	return &model{
+	m := &model{
 		contracts: []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"},
 		amount:    textinput.New(),
 		price:     textinput.New()}
+	m.deribit = &testDeribit{m: m}
+
+	return m
 }
 
 func updateWithKeyMsg(m *model, key tea.KeyType) *model {

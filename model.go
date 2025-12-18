@@ -161,24 +161,29 @@ func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-func (m *model) updateForm(key tea.KeyMsg) {
+func (m *model) submitOrder() bool {
+	amount, _ := strconv.ParseInt(m.amount.Value(), 10, 64)
+	price, _ := strconv.ParseInt(m.price.Value(), 10, 64)
+
+	if !(amount > 0 && price > 0 && len(m.contracts) > 0) {
+		return false
+	}
+
+	return m.deribit.SubmitOrder(
+		m.contracts[m.selectedContract], int(amount), int(price), m.buy)
+}
+
+func (m *model) updateForm(key tea.KeyMsg) tea.Cmd {
 	switch key.Type {
 	case tea.KeyEnter:
 		if m.edit && m.activeIndex == 1 {
 			if m.activeIndexForm == 2 {
 				m.buy = !m.buy
 			} else if m.activeIndexForm == 3 {
-				amount, _ := strconv.ParseInt(m.amount.Value(), 10, 64)
-				price, _ := strconv.ParseInt(m.price.Value(), 10, 64)
-				if amount > 0 && price > 0 && len(m.contracts) > 0 {
-					o := order{
-						contract: m.contracts[m.selectedContract],
-						amount:   int(amount),
-						price:    int(price),
-						buy:      m.buy}
-					m.orders = append(m.orders, o)
+				if m.submitOrder() {
 					m.amount.Reset()
 					m.price.Reset()
+					return m.getOrders
 				}
 			}
 		}
@@ -189,9 +194,13 @@ func (m *model) updateForm(key tea.KeyMsg) {
 			}
 		}
 	}
+
+	return nil
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmdForm, cmdTextInput tea.Cmd
+
 	switch msg := msg.(type) {
 	case contractsMsg:
 		m.contracts = msg.contracts
@@ -205,12 +214,14 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.updateMode(msg) {
 			m.updateInstrument(msg)
 			m.updateOrders(msg)
-			m.updateForm(msg)
+			cmdForm = m.updateForm(msg)
 			m.updateActiveItem(msg)
 		}
 	}
 
-	return m, m.updateTextInputs(msg)
+	cmdTextInput = m.updateTextInputs(msg)
+
+	return m, tea.Batch(cmdForm, cmdTextInput)
 }
 
 func (m *model) viewInstrument() string {
