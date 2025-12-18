@@ -40,11 +40,15 @@ type model struct {
 }
 
 func (m *model) Init() tea.Cmd {
-	return tea.Batch(func() tea.Msg {
-		return contractsMsg{contracts: m.deribit.Contracts()}
-	}, func() tea.Msg {
-		return ordersMsg{orders: m.deribit.Orders()}
-	})
+	return tea.Batch(m.getContracts, m.getOrders)
+}
+
+func (m *model) getContracts() tea.Msg {
+	return contractsMsg{contracts: m.deribit.Contracts()}
+}
+
+func (m *model) getOrders() tea.Msg {
+	return ordersMsg{orders: m.deribit.Orders()}
 }
 
 func (m *model) changeActiveItem(moveDown bool) {
