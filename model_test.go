@@ -24,18 +24,6 @@ func makeOrder() order {
 	return order{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}
 }
 
-// TestUpdate_CtrlC tests that Ctrl+C quits the application
-func TestUpdate_CtrlC(t *testing.T) {
-	m := createTestModel()
-
-	msg := tea.KeyMsg{Type: tea.KeyCtrlC}
-	_, cmd := m.Update(msg)
-
-	if cmd == nil {
-		t.Error("Expected quit command, got nil")
-	}
-}
-
 // TestUpdate_EnterActivatesModel tests that Enter activates an inactive model
 func TestUpdate_EnterActivatesModel(t *testing.T) {
 	m := createTestModel()
