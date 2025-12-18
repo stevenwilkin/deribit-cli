@@ -16,15 +16,12 @@ const (
 	ColourEdit   = lipgloss.Color("5") // purple
 )
 
-type order struct {
-	contract string
-	amount   int
-	price    int
-	buy      bool
-}
-
 type contractsMsg struct {
 	contracts []string
+}
+
+type ordersMsg struct {
+	orders []order
 }
 
 type model struct {
@@ -43,9 +40,11 @@ type model struct {
 }
 
 func (m *model) Init() tea.Cmd {
-	return func() tea.Msg {
+	return tea.Batch(func() tea.Msg {
 		return contractsMsg{contracts: m.deribit.Contracts()}
-	}
+	}, func() tea.Msg {
+		return ordersMsg{orders: m.deribit.Orders()}
+	})
 }
 
 func (m *model) changeActiveItem(moveDown bool) {
@@ -192,6 +191,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case contractsMsg:
 		m.contracts = msg.contracts
+	case ordersMsg:
+		m.orders = msg.orders
 	case tea.KeyMsg:
 		if msg.Type == tea.KeyCtrlC {
 			return m, tea.Quit
