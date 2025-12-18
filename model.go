@@ -122,6 +122,9 @@ func (m *model) updateOrders(key tea.KeyMsg) {
 func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
 	var cmd tea.Cmd
 
+	m.amount.PlaceholderStyle = lipgloss.NewStyle().Foreground(ColourNormal)
+	m.price.PlaceholderStyle = lipgloss.NewStyle().Foreground(ColourNormal)
+
 	if !(m.edit && m.activeIndex == 1 && (m.activeIndexForm == 0 || m.activeIndexForm == 1)) {
 		m.amount.Blur()
 		m.price.Blur()
@@ -134,6 +137,7 @@ func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
 			m.amount.Focus()
 			return textinput.Blink
 		}
+		m.amount.PlaceholderStyle = lipgloss.NewStyle().Foreground(ColourEdit)
 		m.amount, cmd = m.amount.Update(msg)
 	} else if m.activeIndexForm == 1 {
 		m.amount.Blur()
@@ -141,6 +145,7 @@ func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
 			m.price.Focus()
 			return textinput.Blink
 		}
+		m.price.PlaceholderStyle = lipgloss.NewStyle().Foreground(ColourEdit)
 		m.price, cmd = m.price.Update(msg)
 	}
 
@@ -304,9 +309,15 @@ func (m *model) View() string {
 }
 
 func newModel() *model {
-	ti := textinput.New()
-	ti.Width = 6
-	ti.CharLimit = 6
+	amount := textinput.New()
+	amount.Prompt = ""
+	amount.Placeholder = "Amount"
+	amount.PlaceholderStyle = lipgloss.NewStyle().Foreground(ColourNormal)
+	amount.Width = 6
+	amount.CharLimit = 6
 
-	return &model{amount: ti, price: ti}
+	price := amount
+	price.Placeholder = "Price"
+
+	return &model{amount: amount, price: price}
 }
