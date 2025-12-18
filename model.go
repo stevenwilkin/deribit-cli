@@ -217,9 +217,9 @@ func (m *model) viewInstrument() string {
 }
 
 func (m *model) viewForm() string {
-	buySell := lipgloss.NewStyle().SetString(" [ ]")
+	buySell := lipgloss.NewStyle().SetString(" [ ] Buy")
 	if m.buy {
-		buySell = buySell.SetString(" [x]")
+		buySell = buySell.SetString(" [x] Buy")
 	}
 
 	submit := lipgloss.NewStyle().SetString(" Submit")
