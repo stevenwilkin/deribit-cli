@@ -34,7 +34,8 @@ type model struct {
 	edit             bool
 	activeIndex      int
 	selectedContract int
-	textInput        textinput.Model
+	amount           textinput.Model
+	price            textinput.Model
 	buy              bool
 	activeIndexForm  int
 	selectedOrder    int
@@ -122,18 +123,30 @@ func (m *model) updateOrders(key tea.KeyMsg) {
 }
 
 func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
-	if !(m.edit && m.activeIndex == 1 && m.activeIndexForm == 0) {
-		m.textInput.Blur()
+	var cmd tea.Cmd
+
+	if !(m.edit && m.activeIndex == 1 && (m.activeIndexForm == 0 || m.activeIndexForm == 1)) {
+		m.amount.Blur()
+		m.price.Blur()
 		return nil
 	}
 
-	if !m.textInput.Focused() {
-		m.textInput.Focus()
-		return textinput.Blink
+	if m.activeIndexForm == 0 {
+		m.price.Blur()
+		if !m.amount.Focused() {
+			m.amount.Focus()
+			return textinput.Blink
+		}
+		m.amount, cmd = m.amount.Update(msg)
+	} else if m.activeIndexForm == 1 {
+		m.amount.Blur()
+		if !m.price.Focused() {
+			m.price.Focus()
+			return textinput.Blink
+		}
+		m.price, cmd = m.price.Update(msg)
 	}
 
-	var cmd tea.Cmd
-	m.textInput, cmd = m.textInput.Update(msg)
 	return cmd
 }
 
@@ -141,25 +154,27 @@ func (m *model) updateForm(key tea.KeyMsg) {
 	switch key.Type {
 	case tea.KeyEnter:
 		if m.edit && m.activeIndex == 1 {
-			if m.activeIndexForm == 1 {
+			if m.activeIndexForm == 2 {
 				m.buy = !m.buy
-			} else if m.activeIndexForm == 2 {
-				price, _ := strconv.ParseInt(m.textInput.Value(), 10, 64)
-				if price > 0 {
+			} else if m.activeIndexForm == 3 {
+				amount, _ := strconv.ParseInt(m.amount.Value(), 10, 64)
+				price, _ := strconv.ParseInt(m.price.Value(), 10, 64)
+				if amount > 0 && price > 0 {
 					o := order{
 						contract: contracts[m.selectedContract],
-						amount:   1000,
+						amount:   int(amount),
 						price:    int(price),
 						buy:      m.buy}
 					orders = append(orders, o)
-					m.textInput.Reset()
+					m.amount.Reset()
+					m.price.Reset()
 				}
 			}
 		}
 	case tea.KeyTab:
 		if m.activeIndex == 1 {
 			if m.edit {
-				m.activeIndexForm = (m.activeIndexForm + 1) % 3
+				m.activeIndexForm = (m.activeIndexForm + 1) % 4
 			}
 		}
 	}
@@ -209,7 +224,8 @@ func (m *model) viewForm() string {
 
 	form := lipgloss.NewStyle().Margin(1, 0)
 
-	m.textInput.PromptStyle = lipgloss.NewStyle()
+	m.amount.PromptStyle = lipgloss.NewStyle()
+	m.price.PromptStyle = lipgloss.NewStyle()
 
 	if m.active && m.activeIndex == 1 {
 		if !m.edit {
@@ -217,16 +233,18 @@ func (m *model) viewForm() string {
 		} else {
 			switch m.activeIndexForm {
 			case 0:
-				m.textInput.PromptStyle = lipgloss.NewStyle().Foreground(ColourEdit)
+				m.amount.PromptStyle = lipgloss.NewStyle().Foreground(ColourEdit)
 			case 1:
-				buySell = buySell.Foreground(ColourEdit)
+				m.price.PromptStyle = lipgloss.NewStyle().Foreground(ColourEdit)
 			case 2:
+				buySell = buySell.Foreground(ColourEdit)
+			case 3:
 				submit = submit.Foreground(ColourEdit)
 			}
 		}
 	}
 
-	return form.Render(m.textInput.View() + buySell.Render() + submit.Render())
+	return form.Render(m.amount.View(), m.price.View()+buySell.Render()+submit.Render())
 }
 
 func (m *model) viewOrders() string {
@@ -293,5 +311,5 @@ func newModel() *model {
 	ti.Width = 6
 	ti.CharLimit = 6
 
-	return &model{textInput: ti}
+	return &model{amount: ti, price: ti}
 }

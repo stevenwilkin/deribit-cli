@@ -8,10 +8,9 @@ import (
 )
 
 func createTestModel() *model {
-	ti := textinput.New()
-	ti.Width = 6
-	ti.CharLimit = 6
-	return &model{textInput: ti}
+	return &model{
+		amount: textinput.New(),
+		price:  textinput.New()}
 }
 
 func updateWithKeyMsg(m *model, key tea.KeyType) *model {
@@ -90,7 +89,7 @@ func TestUpdate_EnterTogglesBuySell(t *testing.T) {
 	m.active = true
 	m.edit = true
 	m.activeIndex = 1
-	m.activeIndexForm = 1
+	m.activeIndexForm = 2
 	m.buy = false
 
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
@@ -115,10 +114,11 @@ func TestUpdate_EnterSubmitsOrder(t *testing.T) {
 	m.active = true
 	m.edit = true
 	m.activeIndex = 1
-	m.activeIndexForm = 2
+	m.activeIndexForm = 3
 	m.buy = true
 	m.selectedContract = 0
-	m.textInput.SetValue("100000")
+	m.amount.SetValue("500")
+	m.price.SetValue("100000")
 
 	orders = []order{} // Start with empty orders
 
@@ -138,35 +138,49 @@ func TestUpdate_EnterSubmitsOrder(t *testing.T) {
 		if orders[0].price != 100000 {
 			t.Errorf("Expected price 100000, got %d", orders[0].price)
 		}
-		if orders[0].amount != 1000 {
-			t.Errorf("Expected amount 1000, got %d", orders[0].amount)
+		if orders[0].amount != 500 {
+			t.Errorf("Expected amount 500, got %d", orders[0].amount)
 		}
 		if !orders[0].buy {
 			t.Error("Expected buy order, got sell order")
 		}
 	}
 
-	if updatedModel.textInput.Value() != "" {
-		t.Errorf("Expected text input to be reset, but got '%s'", updatedModel.textInput.Value())
+	if updatedModel.amount.Value() != "" {
+		t.Errorf("Expected amount input to be reset, but got '%s'", updatedModel.amount.Value())
+	}
+
+	if updatedModel.price.Value() != "" {
+		t.Errorf("Expected price input to be reset, but got '%s'", updatedModel.price.Value())
 	}
 }
 
-// TestUpdate_EnterIgnoresInvalidPrice tests that Enter ignores order submission with invalid price
-func TestUpdate_EnterIgnoresInvalidPrice(t *testing.T) {
+func TestUpdateSubmitInvalidAmountAndPrice(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 1
-	m.activeIndexForm = 2
-	m.textInput.SetValue("0")
+	m.activeIndexForm = 3
+	m.amount.SetValue("0")
+	m.price.SetValue("0")
 
 	orders = []order{}
 
-	msg := tea.KeyMsg{Type: tea.KeyEnter}
-	m.Update(msg)
-
+	m = updateWithKeyMsg(m, tea.KeyEnter)
 	if len(orders) != 0 {
-		t.Errorf("Expected 0 orders with invalid price, got %d", len(orders))
+		t.Errorf("Expected 0 orders with invalid amount and price, got %d", len(orders))
+	}
+
+	m.price.SetValue("10000")
+	m = updateWithKeyMsg(m, tea.KeyEnter)
+	if len(orders) != 0 {
+		t.Errorf("Expected 0 orders with invalid amount, got %d", len(orders))
+	}
+
+	m.amount.SetValue("1000")
+	m = updateWithKeyMsg(m, tea.KeyEnter)
+	if len(orders) != 1 {
+		t.Errorf("Expected 1 order, got %d", len(orders))
 	}
 }
 
@@ -428,34 +442,33 @@ func TestUpdate_UpDownCyclesOrders(t *testing.T) {
 	}
 }
 
-// TestUpdate_TabCyclesFormFields tests that Tab cycles through form fields
-func TestUpdate_TabCyclesFormFields(t *testing.T) {
+func TestUpdateTabCyclesFormFields(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 1
 	m.activeIndexForm = 0
 
-	msgTab := tea.KeyMsg{Type: tea.KeyTab}
-	result, _ := m.Update(msgTab)
-
-	updatedModel := result.(*model)
-	if updatedModel.activeIndexForm != 1 {
-		t.Errorf("Expected activeIndexForm to be 1, got %d", updatedModel.activeIndexForm)
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	if m.activeIndexForm != 1 {
+		t.Errorf("Expected activeIndexForm to be 1, got %d", m.activeIndexForm)
 	}
 
 	// Continue cycling
-	result, _ = updatedModel.Update(msgTab)
-	updatedModel = result.(*model)
-	if updatedModel.activeIndexForm != 2 {
-		t.Errorf("Expected activeIndexForm to be 2, got %d", updatedModel.activeIndexForm)
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	if m.activeIndexForm != 2 {
+		t.Errorf("Expected activeIndexForm to be 2, got %d", m.activeIndexForm)
+	}
+
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	if m.activeIndexForm != 3 {
+		t.Errorf("Expected activeIndexForm to be 3, got %d", m.activeIndexForm)
 	}
 
 	// Cycle back to 0
-	result, _ = updatedModel.Update(msgTab)
-	updatedModel = result.(*model)
-	if updatedModel.activeIndexForm != 0 {
-		t.Errorf("Expected activeIndexForm to cycle back to 0, got %d", updatedModel.activeIndexForm)
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	if m.activeIndexForm != 0 {
+		t.Errorf("Expected activeIndexForm to be 0, got %d", m.activeIndexForm)
 	}
 }
 
@@ -491,30 +504,29 @@ func TestUpdate_TabOnlyWorksOnForm(t *testing.T) {
 	}
 }
 
-// TestUpdate_TextInputFocusManagement tests that text input focus is managed correctly
-func TestUpdate_TextInputFocusManagement(t *testing.T) {
-	// Text input should be focused when edit=true, activeIndex=1, activeIndexForm=0
+func TestUpdateFormAmountAndPriceInputFocus(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 1
 	m.activeIndexForm = 0
 
-	msg := tea.KeyMsg{Type: tea.KeyTab}
-	m.Update(msg)
+	m = updateWithKeyMsg(m, tea.KeyTab)
 
-	if m.textInput.Focused() {
-		t.Error("Expected text input to be blurred when activeIndexForm is not 0")
+	if m.amount.Focused() {
+		t.Error("Expected amount input to be blurred when activeIndexForm is not 0")
+	}
+
+	if !m.price.Focused() {
+		t.Error("Expected price input to be focused when activeIndexForm is 0")
 	}
 
 	// Navigate back to field 0
-	msg = tea.KeyMsg{Type: tea.KeyTab}
-	m.Update(msg)
-	msg = tea.KeyMsg{Type: tea.KeyTab}
-	result, _ := m.Update(msg)
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	m = updateWithKeyMsg(m, tea.KeyTab)
+	m = updateWithKeyMsg(m, tea.KeyTab)
 
-	updatedModel := result.(*model)
-	if !updatedModel.textInput.Focused() {
-		t.Error("Expected text input to be focused when activeIndexForm is 0")
+	if !m.amount.Focused() {
+		t.Error("Expected amount input to be focused when activeIndexForm is 0")
 	}
 }
