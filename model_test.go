@@ -60,13 +60,10 @@ func TestUpdate_EnterOnOrdersWithNoOrders(t *testing.T) {
 	m.active = true
 	m.edit = false
 	m.activeIndex = 2
-	orders = []order{} // Clear orders
 
-	msg := tea.KeyMsg{Type: tea.KeyEnter}
-	result, _ := m.Update(msg)
+	m = updateWithKeyMsg(m, tea.KeyEnter)
 
-	updatedModel := result.(*model)
-	if updatedModel.edit {
+	if m.edit {
 		t.Error("Expected edit mode to remain false when no orders exist, but it was true")
 	}
 }
@@ -108,28 +105,26 @@ func TestUpdate_EnterSubmitsOrder(t *testing.T) {
 	m.amount.SetValue("500")
 	m.price.SetValue("100000")
 
-	orders = []order{} // Start with empty orders
-
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
 	result, _ := m.Update(msg)
 
 	updatedModel := result.(*model)
 
-	if len(orders) != 1 {
-		t.Errorf("Expected 1 order, got %d", len(orders))
+	if len(m.orders) != 1 {
+		t.Errorf("Expected 1 order, got %d", len(m.orders))
 	}
 
-	if len(orders) > 0 {
-		if orders[0].contract != "BTC-PERPETUAL" {
-			t.Errorf("Expected contract BTC-PERPETUAL, got %s", orders[0].contract)
+	if len(m.orders) > 0 {
+		if m.orders[0].contract != "BTC-PERPETUAL" {
+			t.Errorf("Expected contract BTC-PERPETUAL, got %s", m.orders[0].contract)
 		}
-		if orders[0].price != 100000 {
-			t.Errorf("Expected price 100000, got %d", orders[0].price)
+		if m.orders[0].price != 100000 {
+			t.Errorf("Expected price 100000, got %d", m.orders[0].price)
 		}
-		if orders[0].amount != 500 {
-			t.Errorf("Expected amount 500, got %d", orders[0].amount)
+		if m.orders[0].amount != 500 {
+			t.Errorf("Expected amount 500, got %d", m.orders[0].amount)
 		}
-		if !orders[0].buy {
+		if !m.orders[0].buy {
 			t.Error("Expected buy order, got sell order")
 		}
 	}
@@ -152,70 +147,65 @@ func TestUpdateSubmitInvalidAmountAndPrice(t *testing.T) {
 	m.amount.SetValue("0")
 	m.price.SetValue("0")
 
-	orders = []order{}
-
 	m = updateWithKeyMsg(m, tea.KeyEnter)
-	if len(orders) != 0 {
-		t.Errorf("Expected 0 orders with invalid amount and price, got %d", len(orders))
+	if len(m.orders) != 0 {
+		t.Errorf("Expected 0 m.orders with invalid amount and price, got %d", len(m.orders))
 	}
 
 	m.price.SetValue("10000")
 	m = updateWithKeyMsg(m, tea.KeyEnter)
-	if len(orders) != 0 {
-		t.Errorf("Expected 0 orders with invalid amount, got %d", len(orders))
+	if len(m.orders) != 0 {
+		t.Errorf("Expected 0 m.orders with invalid amount, got %d", len(m.orders))
 	}
 
 	m.amount.SetValue("1000")
 	m = updateWithKeyMsg(m, tea.KeyEnter)
-	if len(orders) != 1 {
-		t.Errorf("Expected 1 order, got %d", len(orders))
+	if len(m.orders) != 1 {
+		t.Errorf("Expected 1 order, got %d", len(m.orders))
 	}
 }
 
 // TestUpdate_EnterCancelsOrder tests that Enter cancels selected order
 func TestUpdate_EnterCancelsOrder(t *testing.T) {
-	orders = []order{
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 101000, buy: false},
-	}
-
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 2
 	m.selectedOrder = 0
 
+	m.orders = []order{
+		{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
+		{contract: "BTC-PERPETUAL", amount: 1000, price: 101000, buy: false},
+	}
+
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
 	m.Update(msg)
 
-	if len(orders) != 1 {
-		t.Errorf("Expected 1 order after cancellation, got %d", len(orders))
+	if len(m.orders) != 1 {
+		t.Errorf("Expected 1 order after cancellation, got %d", len(m.orders))
 	}
 
-	if len(orders) > 0 && orders[0].price != 101000 {
-		t.Errorf("Expected remaining order to have price 101000, got %d", orders[0].price)
+	if len(m.orders) > 0 && m.orders[0].price != 101000 {
+		t.Errorf("Expected remaining order to have price 101000, got %d", m.orders[0].price)
 	}
 }
 
 // TestUpdate_EnterCancelsLastOrder tests that edit mode exits when last order is cancelled
 func TestUpdate_EnterCancelsLastOrder(t *testing.T) {
-	orders = []order{
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
-	}
-
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 2
 	m.selectedOrder = 0
+	m.orders = []order{makeOrder()}
 
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
 	result, _ := m.Update(msg)
 
 	updatedModel := result.(*model)
 
-	if len(orders) != 0 {
-		t.Errorf("Expected 0 orders after cancellation, got %d", len(orders))
+	if len(m.orders) != 0 {
+		t.Errorf("Expected 0 m.orders after cancellation, got %d", len(m.orders))
 	}
 
 	if updatedModel.edit {
@@ -382,11 +372,10 @@ func TestUpdate_UpDownChangesContract(t *testing.T) {
 }
 
 func TestUpdateEnteringEditOrdersMode(t *testing.T) {
-	orders = []order{makeOrder(), makeOrder()}
-
 	m := createTestModel()
 	m.active = true
 	m.activeIndex = 2
+	m.orders = []order{makeOrder(), makeOrder()}
 
 	updatedModel := updateWithKeyMsg(m, tea.KeyEnter)
 
@@ -394,24 +383,19 @@ func TestUpdateEnteringEditOrdersMode(t *testing.T) {
 		t.Error("Expected edit mode to be true after Enter, but it wasn't")
 	}
 
-	if len(orders) != 2 {
-		t.Errorf("Expected 2 orders, got %d", len(orders))
+	if len(m.orders) != 2 {
+		t.Errorf("Expected 2 m.orders, got %d", len(m.orders))
 	}
 }
 
 // TestUpdate_UpDownCyclesOrders tests that Up/Down cycle through orders in edit mode
 func TestUpdate_UpDownCyclesOrders(t *testing.T) {
-	orders = []order{
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 101000, buy: false},
-		{contract: "BTC-PERPETUAL", amount: 1000, price: 102000, buy: true},
-	}
-
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 2
 	m.selectedOrder = 0
+	m.orders = []order{makeOrder(), makeOrder(), makeOrder()}
 
 	msgDown := tea.KeyMsg{Type: tea.KeyDown}
 	result, _ := m.Update(msgDown)

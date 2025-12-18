@@ -25,11 +25,8 @@ type order struct {
 	buy      bool
 }
 
-var orders []order = []order{
-	order{"BTC-PERPETUAL", 1000, 125000, false},
-	order{"BTC-PERPETUAL", 1000, 126000, false}}
-
 type model struct {
+	orders           []order
 	active           bool
 	edit             bool
 	activeIndex      int
@@ -68,7 +65,7 @@ func (m *model) updateMode(key tea.KeyMsg) bool {
 	switch key.Type {
 	case tea.KeyEnter:
 		if m.active {
-			if !m.edit && !(m.activeIndex == 2 && len(orders) == 0) {
+			if !m.edit && !(m.activeIndex == 2 && len(m.orders) == 0) {
 				m.edit = true
 			}
 		} else {
@@ -104,19 +101,19 @@ func (m *model) updateInstrument(key tea.KeyMsg) {
 }
 
 func (m *model) updateOrders(key tea.KeyMsg) {
-	if !m.edit || m.activeIndex != 2 || len(orders) == 0 {
+	if !m.edit || m.activeIndex != 2 || len(m.orders) == 0 {
 		return
 	}
 
 	switch key.Type {
 	case tea.KeyUp, tea.KeyDown:
-		m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+		m.selectedOrder = (m.selectedOrder + 1) % len(m.orders)
 	case tea.KeyEnter:
-		orders = append(orders[:m.selectedOrder], orders[m.selectedOrder+1:]...)
-		if len(orders) == 0 {
+		m.orders = append(m.orders[:m.selectedOrder], m.orders[m.selectedOrder+1:]...)
+		if len(m.orders) == 0 {
 			m.edit = false
 		} else {
-			m.selectedOrder = (m.selectedOrder + 1) % len(orders)
+			m.selectedOrder = (m.selectedOrder + 1) % len(m.orders)
 		}
 	}
 
@@ -165,7 +162,7 @@ func (m *model) updateForm(key tea.KeyMsg) {
 						amount:   int(amount),
 						price:    int(price),
 						buy:      m.buy}
-					orders = append(orders, o)
+					m.orders = append(m.orders, o)
 					m.amount.Reset()
 					m.price.Reset()
 				}
@@ -248,7 +245,7 @@ func (m *model) viewForm() string {
 }
 
 func (m *model) viewOrders() string {
-	if len(orders) == 0 {
+	if len(m.orders) == 0 {
 		if m.active && m.activeIndex == 2 {
 			return lipgloss.NewStyle().Foreground(ColourActive).Render("No orders")
 		} else {
@@ -256,10 +253,10 @@ func (m *model) viewOrders() string {
 		}
 	}
 
-	var items []string = make([]string, len(orders))
+	var items []string = make([]string, len(m.orders))
 	var styleDetails, styleCancel lipgloss.Style
 
-	for i, order := range orders {
+	for i, order := range m.orders {
 		styleDetails = lipgloss.NewStyle().Foreground(ColourNormal)
 		styleCancel = styleDetails
 
