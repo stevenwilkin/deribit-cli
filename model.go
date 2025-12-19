@@ -39,6 +39,10 @@ type model struct {
 	selectedOrder    int
 }
 
+func clamp(value, min, max int) int {
+	return int(math.Min(math.Max(float64(value), float64(min)), float64(max)))
+}
+
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(m.getContracts, m.getOrders)
 }
@@ -49,30 +53,6 @@ func (m *model) getContracts() tea.Msg {
 
 func (m *model) getOrders() tea.Msg {
 	return ordersMsg{orders: m.deribit.Orders()}
-}
-
-func (m *model) changeActiveItem(moveDown bool) {
-	if moveDown {
-		m.activeIndex = int(math.Min(float64(m.activeIndex+1), 2))
-	} else {
-		m.activeIndex = int(math.Max(float64(m.activeIndex-1), 0))
-	}
-}
-
-func (m *model) changeSelectedContract(moveDown bool) {
-	if moveDown {
-		m.selectedContract = int(math.Min(float64(m.selectedContract+1), float64(len(m.contracts)-1)))
-	} else {
-		m.selectedContract = int(math.Max(float64(m.selectedContract-1), 0))
-	}
-}
-
-func (m *model) changeSelectedOrder(moveDown bool) {
-	if moveDown {
-		m.selectedOrder = int(math.Min(float64(m.selectedOrder+1), float64(len(m.orders)-1)))
-	} else {
-		m.selectedOrder = int(math.Max(float64(m.selectedOrder-1), 0))
-	}
 }
 
 func (m *model) updateMode(key tea.KeyMsg) bool {
@@ -100,20 +80,28 @@ func (m *model) updateMode(key tea.KeyMsg) bool {
 }
 
 func (m *model) updateActiveItem(key tea.KeyMsg) {
+	if !(m.active && !m.edit) {
+		return
+	}
+
 	switch key.Type {
-	case tea.KeyUp, tea.KeyDown:
-		if m.active && !m.edit {
-			m.changeActiveItem(key.Type == tea.KeyDown)
-		}
+	case tea.KeyUp:
+		m.activeIndex = clamp(m.activeIndex-1, 0, 2)
+	case tea.KeyDown:
+		m.activeIndex = clamp(m.activeIndex+1, 0, 2)
 	}
 }
 
 func (m *model) updateInstrument(key tea.KeyMsg) {
+	if !(m.edit && m.activeIndex == 0) {
+		return
+	}
+
 	switch key.Type {
-	case tea.KeyUp, tea.KeyDown:
-		if m.edit && m.activeIndex == 0 {
-			m.changeSelectedContract(key.Type == tea.KeyDown)
-		}
+	case tea.KeyUp:
+		m.selectedContract = clamp(m.selectedContract-1, 0, len(m.contracts)-1)
+	case tea.KeyDown:
+		m.selectedContract = clamp(m.selectedContract+1, 0, len(m.contracts)-1)
 	}
 }
 
@@ -132,8 +120,10 @@ func (m *model) updateOrders(key tea.KeyMsg) tea.Cmd {
 	}
 
 	switch key.Type {
-	case tea.KeyUp, tea.KeyDown:
-		m.changeSelectedOrder(key.Type == tea.KeyDown)
+	case tea.KeyUp:
+		m.selectedOrder = clamp(m.selectedOrder-1, 0, len(m.orders)-1)
+	case tea.KeyDown:
+		m.selectedOrder = clamp(m.selectedOrder+1, 0, len(m.orders)-1)
 	case tea.KeyEnter:
 		if m.deribit.CancelOrder(m.orders[m.selectedOrder].id) {
 			return m.getOrders
