@@ -109,23 +109,30 @@ func (m *model) updateInstrument(key tea.KeyMsg) {
 	}
 }
 
-func (m *model) updateOrders(key tea.KeyMsg) {
-	if !m.edit || m.activeIndex != 2 || len(m.orders) == 0 {
-		return
+func (m *model) updateOrders(key tea.KeyMsg) tea.Cmd {
+	if !m.edit || m.activeIndex != 2 {
+		return nil
+	}
+
+	if m.selectedOrder >= len(m.orders) {
+		m.selectedOrder = len(m.orders) - 1
+	}
+
+	if len(m.orders) == 0 {
+		m.edit = false
+		return nil
 	}
 
 	switch key.Type {
 	case tea.KeyUp, tea.KeyDown:
 		m.selectedOrder = (m.selectedOrder + 1) % len(m.orders)
 	case tea.KeyEnter:
-		m.orders = append(m.orders[:m.selectedOrder], m.orders[m.selectedOrder+1:]...)
-		if len(m.orders) == 0 {
-			m.edit = false
-		} else {
-			m.selectedOrder = (m.selectedOrder + 1) % len(m.orders)
+		if m.deribit.CancelOrder(m.orders[m.selectedOrder].id) {
+			return m.getOrders
 		}
 	}
 
+	return nil
 }
 
 func (m *model) updateTextInputs(msg tea.Msg) tea.Cmd {
@@ -199,13 +206,14 @@ func (m *model) updateForm(key tea.KeyMsg) tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var cmdForm, cmdTextInput tea.Cmd
+	var cmdOrders, cmdForm, cmdTextInput tea.Cmd
 
 	switch msg := msg.(type) {
 	case contractsMsg:
 		m.contracts = msg.contracts
 	case ordersMsg:
 		m.orders = msg.orders
+		return m, m.updateOrders(tea.KeyMsg{})
 	case tea.KeyMsg:
 		if msg.Type == tea.KeyCtrlC {
 			return m, tea.Quit
@@ -213,7 +221,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if !m.updateMode(msg) {
 			m.updateInstrument(msg)
-			m.updateOrders(msg)
+			cmdOrders = m.updateOrders(msg)
 			cmdForm = m.updateForm(msg)
 			m.updateActiveItem(msg)
 		}
@@ -221,7 +229,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	cmdTextInput = m.updateTextInputs(msg)
 
-	return m, tea.Batch(cmdForm, cmdTextInput)
+	return m, tea.Batch(cmdOrders, cmdForm, cmdTextInput)
 }
 
 func (m *model) viewInstrument() string {
