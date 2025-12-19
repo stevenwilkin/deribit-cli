@@ -67,6 +67,14 @@ func (m *model) changeSelectedContract(moveDown bool) {
 	}
 }
 
+func (m *model) changeSelectedOrder(moveDown bool) {
+	if moveDown {
+		m.selectedOrder = int(math.Min(float64(m.selectedOrder+1), float64(len(m.orders)-1)))
+	} else {
+		m.selectedOrder = int(math.Max(float64(m.selectedOrder-1), 0))
+	}
+}
+
 func (m *model) updateMode(key tea.KeyMsg) bool {
 	active := m.active
 	edit := m.edit
@@ -125,7 +133,7 @@ func (m *model) updateOrders(key tea.KeyMsg) tea.Cmd {
 
 	switch key.Type {
 	case tea.KeyUp, tea.KeyDown:
-		m.selectedOrder = (m.selectedOrder + 1) % len(m.orders)
+		m.changeSelectedOrder(key.Type == tea.KeyDown)
 	case tea.KeyEnter:
 		if m.deribit.CancelOrder(m.orders[m.selectedOrder].id) {
 			return m.getOrders

@@ -388,29 +388,26 @@ func TestUpdateEnteringEditOrdersMode(t *testing.T) {
 	}
 }
 
-// TestUpdate_UpDownCyclesOrders tests that Up/Down cycle through orders in edit mode
-func TestUpdate_UpDownCyclesOrders(t *testing.T) {
+func TestUpdateChangingActiveOrder(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 	m.activeIndex = 2
-	m.selectedOrder = 0
-	m.orders = []order{makeOrder(), makeOrder(), makeOrder()}
+	m.orders = []order{makeOrder(), makeOrder()}
 
-	msgDown := tea.KeyMsg{Type: tea.KeyDown}
-	result, _ := m.Update(msgDown)
-
-	updatedModel := result.(*model)
-	if updatedModel.selectedOrder != 1 {
-		t.Errorf("Expected selectedOrder to be 1, got %d", updatedModel.selectedOrder)
+	m = updateWithKeyMsg(m, tea.KeyUp)
+	if m.selectedOrder != 0 {
+		t.Errorf("Expected selectedOrder to stay at 0, got %d", m.selectedOrder)
 	}
 
-	// Test cycling back to 0
-	updatedModel.selectedOrder = 2
-	result, _ = updatedModel.Update(msgDown)
-	updatedModel = result.(*model)
-	if updatedModel.selectedOrder != 0 {
-		t.Errorf("Expected selectedOrder to cycle to 0, got %d", updatedModel.selectedOrder)
+	m = updateWithKeyMsg(m, tea.KeyDown)
+	if m.selectedOrder != 1 {
+		t.Errorf("Expected selectedOrder to be 1, got %d", m.selectedOrder)
+	}
+
+	m = updateWithKeyMsg(m, tea.KeyDown)
+	if m.selectedOrder != 1 {
+		t.Errorf("Expected selectedOrder to stay at 1, got %d", m.selectedOrder)
 	}
 }
 
