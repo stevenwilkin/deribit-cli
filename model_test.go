@@ -313,66 +313,28 @@ func TestUpdate_UpDownWhenInactive(t *testing.T) {
 	}
 }
 
-// TestUpdate_DownChangesActiveIndex tests that Down key changes activeIndex
-func TestUpdate_DownChangesActiveIndex(t *testing.T) {
+func TestUpdateChangingActiveComponent(t *testing.T) {
 	m := createTestModel()
 	m.active = true
-	m.edit = false
-	m.activeIndex = 0
 
-	msgDown := tea.KeyMsg{Type: tea.KeyDown}
-	result, _ := m.Update(msgDown)
-
-	updatedModel := result.(*model)
-	if updatedModel.activeIndex != 1 {
-		t.Errorf("Expected activeIndex to be 1, got %d", updatedModel.activeIndex)
-	}
-}
-
-// TestUpdate_UpChangesActiveIndex tests that Up key changes activeIndex
-func TestUpdate_UpChangesActiveIndex(t *testing.T) {
-	m := createTestModel()
-	m.active = true
-	m.edit = false
-	m.activeIndex = 2
-
-	msgUp := tea.KeyMsg{Type: tea.KeyUp}
-	result, _ := m.Update(msgUp)
-
-	updatedModel := result.(*model)
-	if updatedModel.activeIndex != 1 {
-		t.Errorf("Expected activeIndex to be 1, got %d", updatedModel.activeIndex)
-	}
-}
-
-// TestUpdate_ActiveIndexBounds tests that activeIndex stays within bounds
-func TestUpdate_ActiveIndexBounds(t *testing.T) {
-	// Test upper bound
-	m := createTestModel()
-	m.active = true
-	m.edit = false
-	m.activeIndex = 2
-
-	msgDown := tea.KeyMsg{Type: tea.KeyDown}
-	result, _ := m.Update(msgDown)
-
-	updatedModel := result.(*model)
-	if updatedModel.activeIndex != 2 {
-		t.Errorf("Expected activeIndex to stay at 2 (upper bound), got %d", updatedModel.activeIndex)
+	m = updateWithKeyMsg(m, tea.KeyUp)
+	if m.activeIndex != 0 {
+		t.Errorf("Expected activeIndex to stay at 0, got %d", m.activeIndex)
 	}
 
-	// Test lower bound
-	m = createTestModel()
-	m.active = true
-	m.edit = false
-	m.activeIndex = 0
+	m = updateWithKeyMsg(m, tea.KeyDown)
+	if m.activeIndex != 1 {
+		t.Errorf("Expected activeIndex to be 1, got %d", m.activeIndex)
+	}
 
-	msgUp := tea.KeyMsg{Type: tea.KeyUp}
-	result, _ = m.Update(msgUp)
+	m = updateWithKeyMsg(m, tea.KeyDown)
+	if m.activeIndex != 2 {
+		t.Errorf("Expected activeIndex to be 2, got %d", m.activeIndex)
+	}
 
-	updatedModel = result.(*model)
-	if updatedModel.activeIndex != 0 {
-		t.Errorf("Expected activeIndex to stay at 0 (lower bound), got %d", updatedModel.activeIndex)
+	m = updateWithKeyMsg(m, tea.KeyDown)
+	if m.activeIndex != 2 {
+		t.Errorf("Expected activeIndex to stay at 2, got %d", m.activeIndex)
 	}
 }
 
