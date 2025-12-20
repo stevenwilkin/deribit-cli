@@ -130,8 +130,7 @@ func TestUpdate_EnterTogglesBuySell(t *testing.T) {
 	}
 }
 
-// TestUpdate_EnterSubmitsOrder tests that Enter submits a new order with valid price
-func TestUpdate_EnterSubmitsOrder(t *testing.T) {
+func TestUpdateSubmitOrder(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
@@ -142,36 +141,31 @@ func TestUpdate_EnterSubmitsOrder(t *testing.T) {
 	m.amount.SetValue("500")
 	m.price.SetValue("100000")
 
-	msg := tea.KeyMsg{Type: tea.KeyEnter}
-	result, _ := m.Update(msg)
-
-	updatedModel := result.(*model)
+	m = updateWithKeyMsg(m, tea.KeyEnter)
 
 	if len(m.orders) != 1 {
-		t.Errorf("Expected 1 order, got %d", len(m.orders))
+		t.Fatalf("Expected 1 order, got %d", len(m.orders))
 	}
 
-	if len(m.orders) > 0 {
-		if m.orders[0].contract != "BTC-PERPETUAL" {
-			t.Errorf("Expected contract BTC-PERPETUAL, got %s", m.orders[0].contract)
-		}
-		if m.orders[0].price != 100000 {
-			t.Errorf("Expected price 100000, got %d", m.orders[0].price)
-		}
-		if m.orders[0].amount != 500 {
-			t.Errorf("Expected amount 500, got %d", m.orders[0].amount)
-		}
-		if !m.orders[0].buy {
-			t.Error("Expected buy order, got sell order")
-		}
+	if m.orders[0].contract != "BTC-PERPETUAL" {
+		t.Errorf("Expected contract BTC-PERPETUAL, got %s", m.orders[0].contract)
+	}
+	if m.orders[0].price != 100000 {
+		t.Errorf("Expected price 100000, got %d", m.orders[0].price)
+	}
+	if m.orders[0].amount != 500 {
+		t.Errorf("Expected amount 500, got %d", m.orders[0].amount)
+	}
+	if !m.orders[0].buy {
+		t.Error("Expected buy order, got sell order")
 	}
 
-	if updatedModel.amount.Value() != "" {
-		t.Errorf("Expected amount input to be reset, but got '%s'", updatedModel.amount.Value())
+	if m.amount.Value() != "" {
+		t.Errorf("Expected amount input to be reset, but got '%s'", m.amount.Value())
 	}
 
-	if updatedModel.price.Value() != "" {
-		t.Errorf("Expected price input to be reset, but got '%s'", updatedModel.price.Value())
+	if m.price.Value() != "" {
+		t.Errorf("Expected price input to be reset, but got '%s'", m.price.Value())
 	}
 }
 
