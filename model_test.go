@@ -251,50 +251,30 @@ func TestUpdate_EnterCancelsLastOrder(t *testing.T) {
 	}
 }
 
-// TestUpdate_EscWhenInactive tests that Esc does nothing when inactive
-func TestUpdate_EscWhenInactive(t *testing.T) {
-	m := createTestModel()
-	m.active = false
-
-	msg := tea.KeyMsg{Type: tea.KeyEsc}
-	result, _ := m.Update(msg)
-
-	updatedModel := result.(*model)
-	if updatedModel.active {
-		t.Error("Expected model to remain inactive, but it became active")
-	}
-}
-
-// TestUpdate_EscExitsEditMode tests that Esc exits edit mode
-func TestUpdate_EscExitsEditMode(t *testing.T) {
+func TestUpdateEscapingFromEditAndActiveModes(t *testing.T) {
 	m := createTestModel()
 	m.active = true
 	m.edit = true
 
-	msg := tea.KeyMsg{Type: tea.KeyEsc}
-	result, _ := m.Update(msg)
+	m = updateWithKeyMsg(m, tea.KeyEsc)
 
-	updatedModel := result.(*model)
-	if updatedModel.edit {
+	if m.edit {
 		t.Error("Expected edit mode to be false after Esc, but it was true")
 	}
-	if !updatedModel.active {
+	if !m.active {
 		t.Error("Expected model to remain active after exiting edit mode")
 	}
-}
 
-// TestUpdate_EscDeactivatesModel tests that Esc deactivates model when not in edit mode
-func TestUpdate_EscDeactivatesModel(t *testing.T) {
-	m := createTestModel()
-	m.active = true
-	m.edit = false
+	m = updateWithKeyMsg(m, tea.KeyEsc)
 
-	msg := tea.KeyMsg{Type: tea.KeyEsc}
-	result, _ := m.Update(msg)
-
-	updatedModel := result.(*model)
-	if updatedModel.active {
+	if m.active {
 		t.Error("Expected model to be deactivated after Esc, but it was active")
+	}
+
+	m = updateWithKeyMsg(m, tea.KeyEsc)
+
+	if m.active {
+		t.Error("Expected model to remain inactive, but it became active")
 	}
 }
 
