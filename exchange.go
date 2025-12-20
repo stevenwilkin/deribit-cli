@@ -1,5 +1,9 @@
 package main
 
+import (
+	"github.com/stevenwilkin/deribit-cli/deribit"
+)
+
 type order struct {
 	id       int
 	contract string
@@ -16,11 +20,25 @@ type exchange interface {
 }
 
 type mockDeribit struct {
-	orders []order
+	deribit *deribit.Deribit
+	orders  []order
 }
 
 func (d *mockDeribit) Contracts() []string {
-	return []string{"BTC-PERPETUAL", "BTC-26DEC25", "BTC-27MAR26"}
+	instruments := d.deribit.GetInstruments()
+
+	if len(instruments) == 0 {
+		return []string{}
+	}
+
+	results := make([]string, len(instruments))
+	results[0] = instruments[len(instruments)-1].InstrumentName // perpetual is returned last
+
+	for i := 1; i < len(instruments); i++ {
+		results[i] = instruments[i-1].InstrumentName
+	}
+
+	return results
 }
 
 func (d *mockDeribit) Orders() []order {
@@ -58,5 +76,6 @@ func (d *mockDeribit) CancelOrder(id int) bool {
 
 func newMockDeribit() *mockDeribit {
 	return &mockDeribit{
-		orders: []order{{id: 1, contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}}}
+		deribit: deribit.NewDeribitFromEnv(),
+		orders:  []order{{id: 1, contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}}}
 }

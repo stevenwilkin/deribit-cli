@@ -5,6 +5,8 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	_ "github.com/joho/godotenv/autoload"
 )
 
 func main() {
