@@ -1,11 +1,13 @@
 package main
 
 import (
+	"strconv"
+
 	"github.com/stevenwilkin/deribit-cli/deribit"
 )
 
 type order struct {
-	id       int
+	id       string
 	contract string
 	amount   int
 	price    int
@@ -16,7 +18,7 @@ type exchange interface {
 	Contracts() []string
 	Orders() []order
 	SubmitOrder(string, int, int, bool) bool
-	CancelOrder(int) bool
+	CancelOrder(string) bool
 }
 
 type mockDeribit struct {
@@ -48,10 +50,11 @@ func (d *mockDeribit) Orders() []order {
 func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
 	id := 1
 	if len(d.orders) > 0 {
-		id = d.orders[len(d.orders)-1].id + 1
+		lastID, _ := strconv.Atoi(d.orders[len(d.orders)-1].id)
+		id = lastID + 1
 	}
 	d.orders = append(d.orders, order{
-		id:       id,
+		id:       strconv.Itoa(id),
 		contract: contract,
 		amount:   amount,
 		price:    price,
@@ -60,7 +63,7 @@ func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) 
 	return true
 }
 
-func (d *mockDeribit) CancelOrder(id int) bool {
+func (d *mockDeribit) CancelOrder(id string) bool {
 	idx := -1
 	for i, order := range d.orders {
 		if order.id == id {
@@ -77,5 +80,5 @@ func (d *mockDeribit) CancelOrder(id int) bool {
 func newMockDeribit() *mockDeribit {
 	return &mockDeribit{
 		deribit: deribit.NewDeribitFromEnv(),
-		orders:  []order{{id: 1, contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}}}
+		orders:  []order{{id: "1", contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}}}
 }

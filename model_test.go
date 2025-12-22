@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -16,17 +17,18 @@ func (d *testDeribit) Orders() []order     { return []order{} }
 func (d *testDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
 	id := 1
 	if len(d.m.orders) > 0 {
-		id = d.m.orders[len(d.m.orders)-1].id + 1
+		lastID, _ := strconv.Atoi(d.m.orders[len(d.m.orders)-1].id)
+		id = lastID + 1
 	}
 	d.m.orders = append(d.m.orders, order{
-		id:       id,
+		id:       strconv.Itoa(id),
 		contract: contract,
 		amount:   amount,
 		price:    price,
 		buy:      buy})
 	return true
 }
-func (d *testDeribit) CancelOrder(id int) bool {
+func (d *testDeribit) CancelOrder(id string) bool {
 	idx := -1
 	for i, order := range d.m.orders {
 		if order.id == id {
@@ -205,8 +207,8 @@ func TestUpdate_EnterCancelsOrder(t *testing.T) {
 	m.selectedOrder = 0
 
 	m.orders = []order{
-		{id: 1, contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
-		{id: 2, contract: "BTC-PERPETUAL", amount: 1000, price: 101000, buy: false},
+		{id: "1", contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true},
+		{id: "2", contract: "BTC-PERPETUAL", amount: 1000, price: 101000, buy: false},
 	}
 
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
