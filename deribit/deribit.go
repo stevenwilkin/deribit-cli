@@ -71,6 +71,19 @@ func (d *Deribit) GetInstruments() []instrument {
 	return response.Result
 }
 
+func (d *Deribit) GetOrders() []order {
+	var response orderResponse
+	err := d.get(
+		"/api/v2/private/get_open_orders",
+		url.Values{"kind": {"future"}},
+		&response)
+	if err != nil {
+		return []order{}
+	}
+
+	return response.Result
+}
+
 func NewDeribitFromEnv() *Deribit {
 	return &Deribit{
 		ApiId:     os.Getenv("DERIBIT_API_ID"),

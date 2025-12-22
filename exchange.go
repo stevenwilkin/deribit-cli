@@ -44,7 +44,19 @@ func (d *mockDeribit) Contracts() []string {
 }
 
 func (d *mockDeribit) Orders() []order {
-	return d.orders
+	results := d.deribit.GetOrders()
+	orders := make([]order, len(results))
+
+	for i, item := range results {
+		orders[i] = order{
+			id:       item.OrderId,
+			contract: item.InstrumentName,
+			amount:   int(item.Amount),
+			price:    int(item.Price),
+			buy:      item.Direction == "buy"}
+	}
+
+	return orders
 }
 
 func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
@@ -80,5 +92,5 @@ func (d *mockDeribit) CancelOrder(id string) bool {
 func newMockDeribit() *mockDeribit {
 	return &mockDeribit{
 		deribit: deribit.NewDeribitFromEnv(),
-		orders:  []order{{id: "1", contract: "BTC-PERPETUAL", amount: 1000, price: 100000, buy: true}}}
+		orders:  []order{}}
 }
