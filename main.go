@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	m := newModel(newMockDeribit())
+	m := newModel(newWrapDeribit())
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Println(err)

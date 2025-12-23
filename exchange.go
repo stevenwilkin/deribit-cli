@@ -19,12 +19,11 @@ type exchange interface {
 	CancelOrder(string) bool
 }
 
-type mockDeribit struct {
+type wrapDeribit struct {
 	deribit *deribit.Deribit
-	orders  []order
 }
 
-func (d *mockDeribit) Contracts() []string {
+func (d *wrapDeribit) Contracts() []string {
 	instruments := d.deribit.GetInstruments()
 
 	if len(instruments) == 0 {
@@ -41,7 +40,7 @@ func (d *mockDeribit) Contracts() []string {
 	return results
 }
 
-func (d *mockDeribit) Orders() []order {
+func (d *wrapDeribit) Orders() []order {
 	results := d.deribit.GetOrders()
 	orders := make([]order, len(results))
 
@@ -57,18 +56,17 @@ func (d *mockDeribit) Orders() []order {
 	return orders
 }
 
-func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
+func (d *wrapDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
 	_, err := d.deribit.LimitOrder(contract, amount, float64(price), buy)
 
 	return err == nil
 }
 
-func (d *mockDeribit) CancelOrder(id string) bool {
+func (d *wrapDeribit) CancelOrder(id string) bool {
 	return d.deribit.CancelOrder(id) == nil
 }
 
-func newMockDeribit() *mockDeribit {
-	return &mockDeribit{
-		deribit: deribit.NewDeribitFromEnv(),
-		orders:  []order{}}
+func newWrapDeribit() *wrapDeribit {
+	return &wrapDeribit{
+		deribit: deribit.NewDeribitFromEnv()}
 }
