@@ -84,6 +84,19 @@ func (d *Deribit) GetOrders() []order {
 	return response.Result
 }
 
+func (d *Deribit) CancelOrder(id string) error {
+	var response struct{}
+	err := d.get(
+		"/api/v2/private/cancel",
+		url.Values{"order_id": {id}},
+		&response)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func NewDeribitFromEnv() *Deribit {
 	return &Deribit{
 		ApiId:     os.Getenv("DERIBIT_API_ID"),

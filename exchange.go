@@ -76,17 +76,7 @@ func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) 
 }
 
 func (d *mockDeribit) CancelOrder(id string) bool {
-	idx := -1
-	for i, order := range d.orders {
-		if order.id == id {
-			idx = i
-		}
-	}
-	if idx == -1 {
-		return false
-	}
-	d.orders = append(d.orders[:idx], d.orders[idx+1:]...)
-	return true
+	return d.deribit.CancelOrder(id) == nil
 }
 
 func newMockDeribit() *mockDeribit {
