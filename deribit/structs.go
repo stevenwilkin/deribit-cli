@@ -16,6 +16,6 @@ type order struct {
 	Direction      string  `json:"direction"`
 }
 
-type orderResponse struct {
+type ordersResponse struct {
 	Result []order `json:"result"`
 }

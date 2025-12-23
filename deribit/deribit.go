@@ -72,7 +72,7 @@ func (d *Deribit) GetInstruments() []instrument {
 }
 
 func (d *Deribit) GetOrders() []order {
-	var response orderResponse
+	var response ordersResponse
 	err := d.get(
 		"/api/v2/private/get_open_orders",
 		url.Values{"kind": {"future"}},
