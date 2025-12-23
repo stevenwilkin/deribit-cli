@@ -3,11 +3,13 @@ package deribit
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 )
 
 type Deribit struct {
@@ -95,6 +97,31 @@ func (d *Deribit) CancelOrder(id string) error {
 	}
 
 	return nil
+}
+
+func (d *Deribit) LimitOrder(instrument string, amount int, price float64, buy bool) (string, error) {
+	v := url.Values{}
+	v.Set("instrument_name", instrument)
+	v.Set("amount", strconv.Itoa(amount))
+	v.Set("price", strconv.FormatFloat(price, 'f', 2, 64))
+	v.Set("post_only", "true")
+	v.Set("reject_post_only", "true")
+
+	path := "/api/v2/private/buy"
+	if !buy {
+		path = "/api/v2/private/sell"
+	}
+
+	var response orderResponse
+	if err := d.get(path, v, &response); err != nil {
+		return "", err
+	}
+
+	if response.Error.Message != "" {
+		return "", errors.New(response.Error.Message)
+	}
+
+	return response.Result.Order.OrderId, nil
 }
 
 func NewDeribitFromEnv() *Deribit {

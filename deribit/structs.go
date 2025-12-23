@@ -19,3 +19,14 @@ type order struct {
 type ordersResponse struct {
 	Result []order `json:"result"`
 }
+
+type orderResponse struct {
+	Result struct {
+		Order struct {
+			OrderId string `json:"order_id"`
+		} `json:"order"`
+	} `json:"result"`
+	Error struct {
+		Message string `json:"message"`
+	} `json:"error"`
+}

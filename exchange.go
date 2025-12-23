@@ -1,8 +1,6 @@
 package main
 
 import (
-	"strconv"
-
 	"github.com/stevenwilkin/deribit-cli/deribit"
 )
 
@@ -60,19 +58,9 @@ func (d *mockDeribit) Orders() []order {
 }
 
 func (d *mockDeribit) SubmitOrder(contract string, amount, price int, buy bool) bool {
-	id := 1
-	if len(d.orders) > 0 {
-		lastID, _ := strconv.Atoi(d.orders[len(d.orders)-1].id)
-		id = lastID + 1
-	}
-	d.orders = append(d.orders, order{
-		id:       strconv.Itoa(id),
-		contract: contract,
-		amount:   amount,
-		price:    price,
-		buy:      buy})
+	_, err := d.deribit.LimitOrder(contract, amount, float64(price), buy)
 
-	return true
+	return err == nil
 }
 
 func (d *mockDeribit) CancelOrder(id string) bool {
