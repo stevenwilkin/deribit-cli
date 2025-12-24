@@ -43,6 +43,22 @@ func clamp(value, min, max int) int {
 	return int(math.Min(math.Max(float64(value), float64(min)), float64(max)))
 }
 
+func formatWithCommas(n int) string {
+	s := strconv.Itoa(n)
+	if len(s) <= 3 {
+		return s
+	}
+
+	var result string
+	for i, digit := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			result += ","
+		}
+		result += string(digit)
+	}
+	return result
+}
+
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(m.getContracts, m.getOrders)
 }
@@ -316,10 +332,10 @@ func (m *model) viewOrders() string {
 		}
 
 		details := styleDetails.Render(fmt.Sprintf(
-			"%13s %6s %6d",
+			"%13s %8s %8s",
 			order.contract,
-			fmt.Sprintf("%s%d", buySell, order.amount),
-			order.price))
+			fmt.Sprintf("%s%s", buySell, formatWithCommas(order.amount)),
+			fmt.Sprintf("$%s", formatWithCommas(order.price))))
 
 		cancel := styleCancel.Render(" Cancel")
 
